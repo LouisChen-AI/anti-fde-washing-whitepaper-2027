@@ -3,6 +3,7 @@
 [![License: CC BY-NC-SA 4.0](https://img.shields.io/badge/License-CC_BY--NC--SA_4.0-1B365D.svg)](LICENSE)
 [![Edition](https://img.shields.io/badge/Edition-2027%20公开旗舰版-0F766E.svg)](反FDE漂绿_从试点到生产的FDE工程与交付指南白皮书_2027版.pdf)
 [![Pages](https://img.shields.io/badge/Format-46页A4%20PDF%20%7C%20Markdown%20%7C%204套模板-475569.svg)](#文件与模板导航)
+[![在线互动工具](https://img.shields.io/badge/在线互动工具-3分钟反FDE漂绿诊断-1B4D3E.svg)](https://louischen-ai.github.io/anti-fde-washing-whitepaper-2027/)
 
 > **编著**：陈晓峰 副研究员（Louis Chen｜独立研究者）  
 > **发布日期**：2026年12月  
@@ -27,6 +28,7 @@
 
 | 交付文件 | 内容说明 | 适用场景 |
 | :--- | :--- | :--- |
+| **[在线互动工具｜3 分钟反“FDE漂绿”与四维立项诊断页（零数据上传）](https://louischen-ai.github.io/anti-fde-washing-whitepaper-2027/)** | 浏览器纯本地计算，覆盖6条反漂绿试金石（含第4/6题一票红线）、表10反制硬条款与模板01四维准入，支持复制评审纪要与导出2x高清PNG诊断卡 | 供应商评审会、立项前3分钟快速自测与微信端分享 |
 | **[完整阅读版 PDF（46页 A4）](反FDE漂绿_从试点到生产的FDE工程与交付指南白皮书_2027版.pdf)** | 出版级排版，含3.17万字正文、17张核验表、5张高清图与4套附录 | 内部传阅、打印批注、对外交流分享 |
 | **[完整全文 Markdown](反FDE漂绿_从试点到生产的FDE工程与交付指南白皮书_2027版.md)** | 纯净文本＋相对路径原图，便于检索、引用与知识库导入 | 在线速览、二次检索与个人知识管理 |
 | **[模板 01：四维准入评分与Day 0基线锁定一页纸](templates/01_四维准入评分与Day0基线锁定一页纸.md)** | 立项前冷筛伪需求、锁死旧流程分母与《二期扩展清单》 | 试点立项评审会、业务对齐会议 |

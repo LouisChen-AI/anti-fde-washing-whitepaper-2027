@@ -1,0 +1,2990 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>反“FDE漂绿”三分钟在线诊断工具 · 2027版白皮书配套</title>
+  <meta name="description" content="《反“FDE漂绿”：从试点到生产的FDE工程与交付指南白皮书（2027版）》配套纯静态在线诊断工具。三分钟识别供应商真假 FDE 与自家 AI 需求立项准入，纯本地计算，零数据上传。">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("fde-diag-theme");
+        if (saved === "dark" || (!saved && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
+          document.documentElement.classList.add("dark");
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    :root {
+      --bg: #FFFFFF;
+      --surface: #F4F6F8;
+      --surface-2: #E9EDF2;
+      --ink: #111418;
+      --muted: #4B5563;
+      --accent: #1B4D3E;
+      --accent-hover: #143A2F;
+      --accent-ink: #FFFFFF;
+      --accent-soft: #EBF4F0;
+      --danger: #B42318;
+      --danger-soft: #FEF3F2;
+      --danger-border: #E5A9A3;
+      --warn: #92400E;
+      --warn-soft: #FDF5EB;
+      --warn-border: #E2BE8D;
+      --border: #DCE1E7;
+      --border-strong: #111418;
+      --track: #E2E7ED;
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Helvetica Neue", Arial, sans-serif;
+    }
+
+    html.dark {
+      --bg: #0E1217;
+      --surface: #151B22;
+      --surface-2: #1E2731;
+      --ink: #F2F5F8;
+      --muted: #B0BAC7;
+      --accent: #225E4C;
+      --accent-hover: #2A715C;
+      --accent-ink: #F3FAF7;
+      --accent-text: #72CBA9;
+      --accent-soft: #132822;
+      --danger: #F97066;
+      --danger-soft: #2A1517;
+      --danger-border: #8B3530;
+      --warn: #F2B355;
+      --warn-soft: #281E10;
+      --warn-border: #7A5722;
+      --border: #2F3B49;
+      --border-strong: #C9D3DF;
+      --track: #283340;
+    }
+
+    :root {
+      --accent-text: #1B4D3E;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-padding-top: 76px;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-size: 16px;
+      line-height: 1.6;
+      font-variant-numeric: tabular-nums;
+      overflow-x: clip;
+    }
+
+    a {
+      color: var(--accent-text);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      text-decoration-thickness: 1px;
+    }
+
+    @media (hover: hover) {
+      a:hover {
+        color: var(--ink);
+      }
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+      opacity: 0;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Sticky Utility Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background-color: var(--bg);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 56px;
+      padding-top: 6px;
+      padding-bottom: 6px;
+    }
+
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 44px;
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .brand-mark {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      background-color: var(--accent-text);
+      flex-shrink: 0;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+
+    .topbar-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      font-size: 14px;
+      color: var(--muted);
+      text-decoration: none;
+      white-space: nowrap;
+      padding: 0 6px;
+    }
+
+    @media (hover: hover) {
+      .topbar-link:hover {
+        color: var(--ink);
+        text-decoration: underline;
+      }
+    }
+
+    .theme-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 0 14px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink);
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    @media (hover: hover) {
+      .theme-btn:hover:where(:not(:disabled,[aria-disabled="true"])) {
+        border-color: var(--ink);
+        background-color: var(--surface);
+      }
+    }
+
+    /* Editorial Masthead */
+    .masthead {
+      padding: 32px 0 22px;
+      border-bottom: 2px solid var(--border-strong);
+    }
+
+    .masthead-meta {
+      margin: 0 0 10px;
+      font-size: 13px;
+      color: var(--muted);
+      letter-spacing: 0.01em;
+    }
+
+    .nowrap {
+      white-space: nowrap;
+    }
+
+    .hang-quote {
+      margin-left: -0.45em;
+    }
+
+    .masthead h1 {
+      margin: 0 0 12px;
+      font-size: 34px;
+      font-weight: 600;
+      line-height: 1.24;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+    }
+
+    .masthead-desc {
+      margin: 0 0 24px;
+      max-width: 64ch;
+      font-size: 16px;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    /* Mode Switcher & Quick Action Bar */
+    .control-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .mode-tabs {
+      display: inline-flex;
+      border: 1px solid var(--border-strong);
+      border-radius: 3px;
+      background-color: var(--bg);
+      overflow: hidden;
+    }
+
+    .mode-tab {
+      appearance: none;
+      border: 0;
+      background-color: transparent;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      padding: 10px 18px;
+      min-height: 44px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .mode-tab + .mode-tab {
+      border-left: 1px solid var(--border);
+    }
+
+    .mode-tab[aria-selected="true"] {
+      background-color: var(--accent);
+      color: var(--accent-ink);
+      font-weight: 600;
+    }
+
+    @media (hover: hover) {
+      .mode-tab:not([aria-selected="true"]):hover {
+        background-color: var(--surface);
+      }
+    }
+
+    .quick-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 16px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      border-radius: 3px;
+      cursor: pointer;
+      white-space: nowrap;
+      text-decoration: none;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .btn-primary {
+      background-color: var(--accent);
+      color: var(--accent-ink);
+      border: 1px solid var(--accent);
+      font-weight: 600;
+    }
+
+    @media (hover: hover) {
+      .btn-primary:hover:where(:not(:disabled,[aria-disabled="true"])) {
+        background-color: var(--accent-hover);
+        border-color: var(--accent-hover);
+      }
+    }
+
+    .btn-secondary {
+      background-color: var(--bg);
+      color: var(--ink);
+      border: 1px solid var(--border-strong);
+    }
+
+    @media (hover: hover) {
+      .btn-secondary:hover:where(:not(:disabled,[aria-disabled="true"])) {
+        background-color: var(--surface);
+      }
+    }
+
+    .btn-primary.is-pending {
+      background-color: var(--bg);
+      color: var(--muted);
+      border-color: var(--border);
+      font-weight: 500;
+    }
+
+    @media (hover: hover) {
+      .btn-primary.is-pending:hover {
+        background-color: var(--surface-2);
+        border-color: var(--muted);
+        color: var(--ink);
+      }
+    }
+
+    .btn-quiet {
+      background-color: transparent;
+      color: var(--ink);
+      border: 1px solid var(--border);
+    }
+
+    @media (hover: hover) {
+      .btn-quiet:hover:where(:not(:disabled,[aria-disabled="true"])) {
+        color: var(--ink);
+        border-color: var(--border-strong);
+        background-color: var(--surface);
+      }
+    }
+
+    .btn:disabled,
+    .btn[aria-disabled="true"] {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    /* Main Diagnostic Workbench */
+    .workbench {
+      display: grid;
+      grid-template-columns: minmax(0, 7.6fr) minmax(340px, 4.4fr);
+      gap: 36px;
+      align-items: start;
+      padding: 26px 0 44px;
+    }
+
+    /* Subject Input Row */
+    .subject-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .subject-label {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .subject-input {
+      width: 100%;
+      max-width: 520px;
+      min-height: 44px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 16px;
+      color: var(--ink);
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      transition: border-color 0.15s ease;
+    }
+
+    .subject-input::placeholder {
+      color: var(--muted);
+      opacity: 0.85;
+    }
+
+    .subject-input:focus {
+      border-color: var(--ink);
+    }
+
+    /* Mode Scope Summary Line */
+    .instrument-intro {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 20px 0 12px;
+    }
+
+    .instrument-intro h2 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .instrument-rule-note {
+      font-size: 13px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    /* Question Ledger */
+    .question-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .question-item {
+      padding: 20px 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .question-item:last-child {
+      border-bottom: 1px solid var(--border);
+    }
+
+    .question-item.is-unanswered-focus {
+      background-color: var(--warn-soft);
+      padding-left: 14px;
+      padding-right: 14px;
+      margin-left: -14px;
+      margin-right: -14px;
+    }
+
+    .q-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .q-title-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .q-index {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .q-dim {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .q-flag {
+      display: inline-block;
+      padding: 2px 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--danger);
+      background-color: var(--danger-soft);
+      border: 1px solid var(--danger-border);
+      border-radius: 2px;
+      white-space: nowrap;
+    }
+
+    .q-prompt {
+      margin: 0 0 6px;
+      font-size: 16px;
+      color: var(--ink);
+      line-height: 1.55;
+      max-width: 62ch;
+    }
+
+    .q-probe {
+      margin: 0 0 16px;
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.55;
+      max-width: 62ch;
+    }
+
+    /* Mode 1 Option Grid */
+    .options-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .option-tile {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 11px 12px;
+      min-height: 48px;
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    @media (hover: hover) {
+      .option-tile:hover {
+        border-color: var(--ink);
+        background-color: var(--surface);
+      }
+    }
+
+    .option-tile:has(:focus-visible) {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .option-tile.is-checked {
+      border-color: var(--ink);
+      background-color: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--ink);
+    }
+
+    .option-tile.is-checked.tone-healthy {
+      border-color: var(--accent-text);
+      background-color: var(--accent-soft);
+      box-shadow: inset 0 0 0 1px var(--accent-text);
+    }
+
+    .option-tile.is-checked.tone-warn {
+      border-color: var(--warn);
+      background-color: var(--warn-soft);
+      box-shadow: inset 0 0 0 1px var(--warn);
+    }
+
+    .option-tile.is-checked.tone-danger {
+      border-color: var(--danger);
+      background-color: var(--danger-soft);
+      box-shadow: inset 0 0 0 1px var(--danger);
+    }
+
+    .opt-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .opt-score {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .option-tile.is-checked.tone-healthy .opt-score {
+      color: var(--accent-text);
+    }
+
+    .option-tile.is-checked.tone-warn .opt-score {
+      color: var(--warn);
+    }
+
+    .option-tile.is-checked.tone-danger .opt-score {
+      color: var(--danger);
+    }
+
+    .opt-indicator {
+      width: 14px;
+      height: 14px;
+      border: 1.5px solid var(--muted);
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .option-tile.is-checked .opt-indicator,
+    .scale-tile.is-checked .opt-indicator {
+      border-color: currentColor;
+      background-color: var(--bg);
+    }
+
+    .option-tile.is-checked .opt-indicator::after,
+    .scale-tile.is-checked .opt-indicator::after {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: currentColor;
+    }
+
+    .option-tile.is-checked.tone-healthy .opt-indicator,
+    .scale-tile.is-checked.tone-healthy .opt-indicator {
+      color: var(--accent-text);
+    }
+
+    .option-tile.is-checked.tone-warn .opt-indicator,
+    .scale-tile.is-checked.tone-warn .opt-indicator {
+      color: var(--warn);
+    }
+
+    .option-tile.is-checked.tone-danger .opt-indicator,
+    .scale-tile.is-checked.tone-danger .opt-indicator {
+      color: var(--danger);
+    }
+
+    .opt-desc {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.48;
+      text-wrap: pretty;
+    }
+
+    .option-tile.is-checked .opt-desc {
+      color: var(--ink);
+    }
+
+    /* Mode 2 5-Step Scale */
+    .options-grid-5 {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .scale-tile {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 10px 10px;
+      min-height: 78px;
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    @media (hover: hover) {
+      .scale-tile:hover {
+        border-color: var(--ink);
+        background-color: var(--surface);
+      }
+    }
+
+    .scale-tile:has(:focus-visible) {
+      outline: 2px solid var(--accent-text);
+      outline-offset: 2px;
+    }
+
+    .scale-tile.is-checked {
+      border-color: var(--accent-text);
+      background-color: var(--accent-soft);
+      box-shadow: inset 0 0 0 1px var(--accent-text);
+    }
+
+    .scale-tile.is-checked.tone-warn {
+      border-color: var(--warn);
+      background-color: var(--warn-soft);
+      box-shadow: inset 0 0 0 1px var(--warn);
+    }
+
+    .scale-tile.is-checked.tone-danger {
+      border-color: var(--danger);
+      background-color: var(--danger-soft);
+      box-shadow: inset 0 0 0 1px var(--danger);
+    }
+
+    .scale-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .scale-num {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .scale-tile.is-checked.tone-healthy .scale-num {
+      color: var(--accent-text);
+    }
+
+    .scale-tile.is-checked.tone-warn .scale-num {
+      color: var(--warn);
+    }
+
+    .scale-tile.is-checked.tone-danger .scale-num {
+      color: var(--danger);
+    }
+
+    .scale-label {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.4;
+      text-wrap: pretty;
+    }
+
+    .scale-tile.is-checked .scale-label {
+      color: var(--ink);
+    }
+
+    /* Sticky Verdict Ledger (Right Column) */
+    .verdict-column {
+      position: sticky;
+      top: 72px;
+      max-height: calc(100vh - 88px);
+      overflow-y: auto;
+    }
+
+    .verdict-sheet {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 2px solid var(--border-strong);
+      border-radius: 3px;
+      padding: 20px;
+    }
+
+    .verdict-sheet.state-redline {
+      border-top-color: var(--danger);
+    }
+
+    .verdict-sheet.state-healthy {
+      border-top-color: var(--accent-text);
+    }
+
+    .verdict-sheet.state-warn {
+      border-top-color: var(--warn);
+    }
+
+    .sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sheet-head h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .progress-text {
+      font-size: 13px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    /* Score Summary */
+    .score-hero {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 0 10px;
+    }
+
+    .score-figure {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      line-height: 1;
+    }
+
+    .score-num {
+      font-size: 32px;
+      font-weight: 600;
+      color: var(--ink);
+      letter-spacing: -0.02em;
+    }
+
+    .score-denom {
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .status-stamp {
+      display: inline-block;
+      padding: 3px 9px;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 2px;
+      border: 1px solid var(--border-strong);
+      color: var(--ink);
+      background-color: var(--bg);
+      white-space: nowrap;
+    }
+
+    .status-stamp.stamp-healthy {
+      border-color: var(--accent-text);
+      color: var(--accent-text);
+      background-color: var(--accent-soft);
+    }
+
+    .status-stamp.stamp-warn {
+      border-color: var(--warn);
+      color: var(--warn);
+      background-color: var(--warn-soft);
+    }
+
+    .status-stamp.stamp-danger {
+      border-color: var(--danger);
+      color: var(--danger);
+      background-color: var(--danger-soft);
+    }
+
+    .verdict-title {
+      margin: 0 0 6px;
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 1.38;
+      color: var(--ink);
+      text-wrap: balance;
+    }
+
+    .verdict-summary {
+      margin: 0 0 14px;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.58;
+    }
+
+    /* Redline Notice Box (full hairline border, NO thick left accent bar) */
+    .redline-box {
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      background-color: var(--danger-soft);
+      border: 1px solid var(--danger-border);
+      border-radius: 3px;
+    }
+
+    .redline-box-title {
+      margin: 0 0 3px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--danger);
+    }
+
+    .redline-box-body {
+      margin: 0;
+      font-size: 13px;
+      color: var(--ink);
+      line-height: 1.5;
+    }
+
+    /* SVG Dimension Telemetry */
+    .matrix-block {
+      padding: 10px 0;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+
+    .matrix-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    /* Clause / Action Ledger */
+    .clauses-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 0 0 8px;
+    }
+
+    .clauses-head h3 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .clauses-count {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .clause-list {
+      margin: 0 0 14px;
+      padding: 0;
+      list-style: none;
+      border-top: 1px solid var(--border);
+    }
+
+    .clause-item {
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .clause-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 3px;
+    }
+
+    .clause-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      text-wrap: pretty;
+    }
+
+    .clause-tag {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 2px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      background-color: var(--bg);
+    }
+
+    .clause-tag.tag-redline {
+      color: var(--danger);
+      border-color: var(--danger-border);
+      background-color: var(--danger-soft);
+    }
+
+    .clause-tag.tag-warn {
+      color: var(--warn);
+      border-color: var(--warn-border);
+      background-color: var(--warn-soft);
+    }
+
+    .clause-body {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .empty-clauses {
+      margin: 0 0 14px;
+      padding: 12px;
+      font-size: 13px;
+      color: var(--muted);
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      line-height: 1.55;
+    }
+
+    /* Export Buttons (always placed above clause details so visible on 1st screen even in redline state!) */
+    .export-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .export-bar .btn {
+      padding: 0 10px;
+      font-size: 13px;
+    }
+
+    .export-feedback {
+      min-height: 20px;
+      margin: 6px 0 14px;
+      font-size: 13px;
+      color: var(--accent-text);
+    }
+
+    .export-feedback:empty {
+      min-height: 0;
+      margin: 0 0 12px;
+    }
+
+    .export-feedback.is-warn {
+      color: var(--warn);
+    }
+
+    /* Inline PNG Preview Panel */
+    .png-preview-panel {
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+    }
+
+    .png-preview-panel[hidden] {
+      display: none;
+    }
+
+    .png-preview-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .png-preview-head h3 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .png-preview-tip {
+      margin: 0 0 12px;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .png-frame {
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 8px;
+      margin-bottom: 12px;
+    }
+
+    .png-frame img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .png-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Mobile Jump Banner (only visible on small screens) */
+    .mobile-verdict-jump {
+      display: none;
+    }
+
+    /* Whitepaper Resources Table Section */
+    .resources-section {
+      padding: 40px 0 48px;
+      border-top: 2px solid var(--border-strong);
+    }
+
+    .resources-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .resources-head h2 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .resources-head p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .resource-table {
+      width: 100%;
+      border-collapse: collapse;
+      border-top: 1px solid var(--border);
+    }
+
+    .resource-table th,
+    .resource-table td {
+      text-align: left;
+      padding: 14px 12px 14px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+      vertical-align: top;
+    }
+
+    .resource-table th {
+      font-weight: 600;
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .resource-table td:first-child {
+      font-weight: 600;
+      color: var(--ink);
+      width: 24%;
+      white-space: nowrap;
+    }
+
+    .resource-table td:last-child {
+      text-align: right;
+      white-space: nowrap;
+      padding-right: 0;
+      width: 14%;
+    }
+
+    .resource-desc {
+      color: var(--muted);
+    }
+
+    /* Footer */
+    .site-footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 0 44px;
+      background-color: var(--surface);
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .footer-copy {
+      max-width: 65ch;
+    }
+
+    .footer-author {
+      margin: 0 0 6px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .footer-note {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .footer-theme-wrap {
+      display: none;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 960px) {
+      .workbench {
+        grid-template-columns: 1fr;
+        gap: 32px;
+      }
+
+      .verdict-column {
+        position: static;
+        max-height: none;
+        overflow-y: visible;
+      }
+
+      .mobile-verdict-jump {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 16px;
+        padding: 12px 14px;
+        background-color: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 3px;
+      }
+
+      .mobile-jump-info {
+        font-size: 14px;
+        color: var(--ink);
+      }
+
+      .mobile-jump-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding: 0 14px;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--accent-ink);
+        background-color: var(--accent);
+        border-radius: 3px;
+        text-decoration: none;
+        white-space: nowrap;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .container {
+        padding: 0 16px;
+      }
+
+      .topbar-theme-desktop {
+        display: none;
+      }
+
+      .footer-theme-wrap {
+        display: flex;
+        align-items: center;
+      }
+
+      .masthead {
+        padding: 24px 0 20px;
+      }
+
+      .masthead h1 {
+        font-size: 23px;
+        text-wrap: balance;
+      }
+
+      .control-strip {
+        gap: 18px;
+      }
+
+      .mode-tabs {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .mode-tab {
+        padding: 10px 8px;
+        font-size: 14px;
+        white-space: normal;
+        line-height: 1.3;
+      }
+
+      .quick-actions {
+        width: 100%;
+        justify-content: flex-start;
+        gap: 12px;
+      }
+
+      .quick-actions .btn {
+        flex: 0 0 auto;
+        border-color: var(--border);
+      }
+
+      .export-bar {
+        grid-template-columns: 1fr;
+      }
+
+      .scale-tile {
+        flex-direction: row;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 12px;
+        min-height: 48px;
+        padding: 10px 14px;
+      }
+
+      .scale-top {
+        min-width: 62px;
+        justify-content: flex-start;
+        gap: 8px;
+      }
+
+      .options-grid-3 {
+        grid-template-columns: 1fr;
+      }
+
+      .options-grid-5 {
+        grid-template-columns: 1fr;
+      }
+
+      .instrument-intro {
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .verdict-sheet {
+        padding: 18px 16px;
+      }
+
+      .resource-table thead {
+        display: none;
+      }
+
+      .resource-table,
+      .resource-table tbody,
+      .resource-table tr,
+      .resource-table td {
+        display: block;
+        width: 100%;
+      }
+
+      .resource-table tr {
+        padding: 14px 0;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .resource-table td {
+        padding: 0;
+        border-bottom: 0;
+      }
+
+      .resource-table td:first-child {
+        width: 100%;
+        white-space: normal;
+        margin-bottom: 4px;
+      }
+
+      .resource-table td:last-child {
+        text-align: left;
+        width: 100%;
+        margin-top: 8px;
+      }
+
+      .resource-link-cell a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+      }
+    }
+
+    @media print {
+      .topbar,
+      .quick-actions,
+      .export-bar,
+      .mobile-verdict-jump,
+      .footer-theme-wrap {
+        display: none !important;
+      }
+      .workbench {
+        grid-template-columns: 1fr;
+      }
+      .verdict-column {
+        position: static;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand-link" href="#top">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>反“FDE漂绿”诊断工具</span>
+      </a>
+      <nav class="topbar-actions" aria-label="页面导航">
+        <a class="topbar-link" href="#resources">白皮书与模板</a>
+        <button type="button" class="theme-btn topbar-theme-desktop" id="theme-toggle-top" aria-label="切换浅色或深色主题">切换深色</button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+    <section class="masthead" aria-labelledby="page-title">
+      <p class="masthead-meta"><span class="hang-quote">《反“FDE漂绿”白皮书（2027版）》</span>配套工具 · <span class="nowrap">纯本地计算，零数据上传</span></p>
+      <h1 id="page-title">三分钟识别真假 FDE 与立项准入</h1>
+      <p class="masthead-desc">对照白皮书六条反漂绿试金石与四维准入评分表，在评审会前逐项核验供应商交付成色或内部 AI 需求，实时生成定性结论、优先写入合同的反制条款及高清诊断卡。</p>
+
+      <div class="control-strip">
+        <div class="mode-tabs" role="tablist" aria-label="诊断模式选择">
+          <button type="button" role="tab" class="mode-tab" id="tab-vendor" aria-selected="true" aria-controls="diagnostic-stage" data-mode="vendor">测供应商 / FDE 团队</button>
+          <button type="button" role="tab" class="mode-tab" id="tab-project" aria-selected="false" aria-controls="diagnostic-stage" data-mode="project">测自家 AI 需求立项</button>
+        </div>
+        <div class="quick-actions">
+          <button type="button" class="btn btn-secondary" id="btn-sample">看样例报告</button>
+          <button type="button" class="btn btn-quiet" id="btn-reset">清空重填</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="diagnostic-stage" class="workbench" aria-label="在线诊断工作台">
+      <div class="instrument-column">
+        <div class="subject-row">
+          <label class="subject-label" for="subject-input">评估对象（选填，将写入诊断卡与评审纪要）</label>
+          <input
+            type="text"
+            id="subject-input"
+            class="subject-input"
+            maxlength="48"
+            placeholder="例如：某 AI 交付供应商 / 合同审校智能体首期试点"
+            autocomplete="off"
+          >
+        </div>
+
+        <div class="instrument-intro">
+          <h2 id="instrument-heading">六条反漂绿试金石</h2>
+          <span class="instrument-rule-note" id="instrument-rule-note">满分 18 分 · 第 4 / 6 题得 0 分触发一票红线</span>
+        </div>
+
+        <ol class="question-list" id="question-list"></ol>
+
+        <div class="mobile-verdict-jump" id="mobile-jump">
+          <span class="mobile-jump-info" id="mobile-jump-info">已答 0 / 6 题</span>
+          <a class="mobile-jump-link" href="#verdict-panel">查看诊断结论</a>
+        </div>
+      </div>
+
+      <aside id="verdict-panel" class="verdict-column" aria-label="实时诊断结单">
+        <div class="verdict-sheet" id="verdict-sheet">
+          <div class="sheet-head">
+            <h2>实时诊断结单</h2>
+            <span class="progress-text" id="progress-text">已答 0 / 6 题</span>
+          </div>
+
+          <div class="score-hero">
+            <div class="score-figure">
+              <span class="score-num" id="score-num">--</span>
+              <span class="score-denom" id="score-denom">/ 18 分</span>
+            </div>
+            <span class="status-stamp" id="status-stamp">待完成作答</span>
+          </div>
+
+          <h3 class="verdict-title" id="verdict-title">请逐项完成右侧量表</h3>
+          <p class="verdict-summary" id="verdict-summary">作答过程全部在浏览器本地完成。也可以点击上方“看样例报告”，立即查看一票红线警示、合同硬条款与 PNG 诊断卡效果。</p>
+
+          <div class="redline-box" id="redline-box" hidden>
+            <p class="redline-box-title" id="redline-box-title">触发一票红线警示</p>
+            <p class="redline-box-body" id="redline-box-body"></p>
+          </div>
+
+          <div class="matrix-block">
+            <svg id="matrix-svg" class="matrix-svg" viewBox="0 0 384 176" role="img" aria-labelledby="matrix-title matrix-desc">
+              <title id="matrix-title">分项得分矩阵</title>
+              <desc id="matrix-desc">按维度实时展示当前评分与红线状态</desc>
+            </svg>
+          </div>
+
+          <div class="export-bar">
+            <button type="button" class="btn btn-primary is-pending" id="btn-export-png">生成高清 PNG 卡</button>
+            <button type="button" class="btn btn-secondary" id="btn-copy-text">复制评审纪要</button>
+          </div>
+          <p class="export-feedback" id="export-feedback" aria-live="polite"></p>
+
+          <div class="png-preview-panel" id="png-preview-panel" hidden>
+            <div class="png-preview-head">
+              <h3>高清 PNG 诊断卡（2x）</h3>
+              <button type="button" class="btn btn-quiet" id="btn-close-png">收起预览</button>
+            </div>
+            <p class="png-preview-tip">手机微信内可直接长按下方图片保存或转发评审群；电脑端可点击下载原图。</p>
+            <div class="png-frame">
+              <img id="png-preview-img" alt="反FDE漂绿三分钟诊断结果高清卡片">
+            </div>
+            <div class="png-actions">
+              <a class="btn btn-primary" id="btn-download-png" download="fde-diagnostic-card.png" href="#verdict-panel">下载 PNG 文件</a>
+            </div>
+          </div>
+
+          <div class="clauses-head">
+            <h3 id="clauses-heading">《表 10》建议优先写入合同的反制硬条款</h3>
+            <span class="clauses-count" id="clauses-count">0 项</span>
+          </div>
+          <ul class="clause-list" id="clause-list"></ul>
+          <p class="empty-clauses" id="empty-clauses">完成打分后，此处将按风险严重度自动列出须优先封死的合同硬条款。</p>
+        </div>
+      </aside>
+    </section>
+
+    <section id="resources" class="resources-section" aria-labelledby="resources-title">
+      <div class="resources-head">
+        <h2 id="resources-title">配套白皮书全文与落地模板</h2>
+        <p>全部条款与准入标准出自开源白皮书仓库，遵循 CC BY-NC-SA 4.0 协议</p>
+      </div>
+
+      <table class="resource-table">
+        <thead>
+          <tr>
+            <th scope="col">材料名称</th>
+            <th scope="col">适用场景与内容说明</th>
+            <th scope="col">仓库直达</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>开源仓库主页</td>
+            <td class="resource-desc">白皮书完整目录、版本更新记录与配套模板合集</td>
+            <td class="resource-link-cell"><a href="https://github.com/LouisChen-AI/anti-fde-washing-whitepaper-2027" target="_blank" rel="noopener noreferrer">打开仓库</a></td>
+          </tr>
+          <tr>
+            <td>46 页完整 PDF 白皮书</td>
+            <td class="resource-desc"><span class="hang-quote">《反“FDE漂绿”：从试点到生产的FDE工程与交付指南白皮书（2027版）》</span>全文</td>
+            <td class="resource-link-cell"><a href="https://github.com/LouisChen-AI/anti-fde-washing-whitepaper-2027/blob/main/%E5%8F%8DFDE%E6%BC%82%E7%BB%BF_%E4%BB%8E%E8%AF%95%E7%82%B9%E5%88%B0%E7%94%9F%E4%BA%A7%E7%9A%84FDE%E5%B7%A5%E7%A8%8B%E4%B8%8E%E4%BA%A4%E4%BB%98%E6%8C%87%E5%8D%97%E7%99%BD%E7%9A%AE%E4%B9%A6_2027%E7%89%88.pdf" target="_blank" rel="noopener noreferrer">阅读 PDF</a></td>
+          </tr>
+          <tr>
+            <td>模板 01 · 四维准入与 Day 0 基线</td>
+            <td class="resource-desc">对应本页模式二，用于需求评审会现场打分与首期 30 天基线分母锁框</td>
+            <td class="resource-link-cell"><a href="https://github.com/LouisChen-AI/anti-fde-washing-whitepaper-2027/blob/main/templates/01_%E5%9B%9B%E7%BB%B4%E5%87%86%E5%85%A5%E8%AF%84%E5%88%86%E4%B8%8EDay0%E5%9F%BA%E7%BA%BF%E9%94%81%E5%AE%9A%E4%B8%80%E9%A1%B5%E7%BA%B8.md" target="_blank" rel="noopener noreferrer">查看模板</a></td>
+          </tr>
+          <tr>
+            <td>模板 02 · 上线防呆与 Evals 门禁</td>
+            <td class="resource-desc">生产级智能体上线前的 30–50 份脏样本回归集、pass^3 与 FN/FP 门禁核对清单</td>
+            <td class="resource-link-cell"><a href="https://github.com/LouisChen-AI/anti-fde-washing-whitepaper-2027/blob/main/templates/02_%E7%94%9F%E4%BA%A7%E7%BA%A7%E6%99%BA%E8%83%BD%E4%BD%93%E4%B8%8A%E7%BA%BF%E5%89%8D%E9%98%B2%E5%91%86%E4%B8%8EEvals%E9%97%A8%E7%A6%81%E6%A0%B8%E5%AF%B9%E6%B8%85%E5%8D%95.md" target="_blank" rel="noopener noreferrer">查看模板</a></td>
+          </tr>
+          <tr>
+            <td>模板 03 · 18 项高风险失效目录</td>
+            <td class="resource-desc">企业级 AI 交付中常见的高风险失效模式与前置排雷自查通用模板</td>
+            <td class="resource-link-cell"><a href="https://github.com/LouisChen-AI/anti-fde-washing-whitepaper-2027/blob/main/templates/03_%E4%BC%81%E4%B8%9A%E7%BA%A7AI%E4%BA%A4%E4%BB%98%E9%AB%98%E9%A3%8E%E9%99%A9%E5%A4%B1%E6%95%88%E7%9B%AE%E5%BD%95_18%E9%A1%B9%E9%80%9A%E7%94%A8%E6%A8%A1%E6%9D%BF.md" target="_blank" rel="noopener noreferrer">查看模板</a></td>
+          </tr>
+          <tr>
+            <td>模板 04 · 防漂绿签约与撤场单</td>
+            <td class="resource-desc">对应本页模式一与《表 10》，用于合同签约核查及 Day 30 甲方独立运转验收</td>
+            <td class="resource-link-cell"><a href="https://github.com/LouisChen-AI/anti-fde-washing-whitepaper-2027/blob/main/templates/04_%E7%94%B2%E6%96%B9%E9%98%B2FDE%E6%BC%82%E7%BB%BF%E7%AD%BE%E7%BA%A6%E6%A0%B8%E6%9F%A5%E4%B8%8EDay30%E6%92%A4%E5%9C%BA%E9%AA%8C%E6%94%B6%E5%8D%95.md" target="_blank" rel="noopener noreferrer">查看模板</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-copy">
+        <p class="footer-author">编著：陈晓峰 副研究员（个人独立研究 · 不代表任何供职机构立场）</p>
+        <p class="footer-note">配套出版物：《反“FDE漂绿”：从试点到生产的FDE工程与交付指南白皮书（2027版）》 · 开源协议 CC BY-NC-SA 4.0 · 全部评分、纪要与诊断卡均在本地浏览器完成，零数据上传。</p>
+      </div>
+      <div class="footer-theme-wrap">
+        <button type="button" class="theme-btn" id="theme-toggle-footer" aria-label="切换浅色或深色主题">切换深色模式</button>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var REPO_URL = "https://github.com/LouisChen-AI/anti-fde-washing-whitepaper-2027";
+      var REPO_SHORT = "github.com/LouisChen-AI/anti-fde-washing-whitepaper-2027";
+      var AUTHOR_LINE = "编著：陈晓峰 副研究员（个人独立研究 · 不代表任何供职机构立场）";
+      var WHITEPAPER_FULL = "《反“FDE漂绿”：从试点到生产的FDE工程与交付指南白皮书（2027版）》";
+
+      var VENDOR_QUESTIONS = [
+        {
+          id: "v1",
+          indexLabel: "第 1 题",
+          dimension: "工时衰减曲线",
+          redline: false,
+          prompt: "同类场景做到第 2、3 家客户时，交付周期是否在明显压缩？",
+          probe: "核验追问：要求对方出示近 3 个同类项目的实际交付周期与人月变化。",
+          options: [
+            { score: 3, level: "健康", tone: "healthy", desc: "明显阶梯衰减" },
+            { score: 1, level: "灰区", tone: "warn", desc: "局部复用、波动大" },
+            { score: 0, level: "危险", tone: "danger", desc: "每单从零写胶水，卡在 2–6 个月" }
+          ],
+          clauseTitle: "硬条款 #2｜反驻场人头与资产复用披露",
+          clauseBody: "书面披露标准复用组件与单客定制代码比例，出示同类项目周期压缩证据。"
+        },
+        {
+          id: "v2",
+          indexLabel: "第 2 题",
+          dimension: "资产主干回流",
+          redline: false,
+          prompt: "70% 以上通用工程逻辑与评测规则是否回流共享主干？",
+          probe: "核验追问：新规则如何回流主干？客户环境后续能否平滑升级？",
+          options: [
+            { score: 3, level: "健康", tone: "healthy", desc: "≥70% 回流主干、单客薄配置" },
+            { score: 1, level: "灰区", tone: "warn", desc: "一半主干一半私仓分叉" },
+            { score: 0, level: "危险", tone: "danger", desc: "≥90% 散落私仓与硬编码" }
+          ],
+          clauseTitle: "硬条款 #5＋#7｜首周真骨架与双层 Evals 验真",
+          clauseBody: "第 7–10 工作日交脱敏真骨架版；上线前过 30–50 份脏样本回归集（pass^3 + FN/FP 双红线）。"
+        },
+        {
+          id: "v3",
+          indexLabel: "第 3 题",
+          dimension: "拒绝非标定力",
+          redline: false,
+          prompt: "面对边缘非标定制诉求是拆解劝退还是“加钱就干”？",
+          probe: "现场压测：抛 1 项低价值界面魔改诉求，看对方是否能够体面拦下。",
+          options: [
+            { score: 3, level: "健康", tone: "healthy", desc: "边界清晰，体面收入《二期清单》" },
+            { score: 1, level: "灰区", tone: "warn", desc: "口头提醒但迫于签单妥协" },
+            { score: 0, level: "危险", tone: "danger", desc: "有求必应、靠变更增项收费" }
+          ],
+          clauseTitle: "硬条款 #1｜Day 0 基线与首期范围锁框",
+          clauseBody: "合同附件写死首期 30 天 1–2 项量化目标与 Day 0 分母，非核心诉求暂存二期。"
+        },
+        {
+          id: "v4",
+          indexLabel: "第 4 题",
+          dimension: "商业定价结构",
+          redline: true,
+          prompt: "报价与考核是按业务结果/模块订阅，还是按驻场人天卖苦力？",
+          probe: "核验追问：核查报价单主体计费项与里程碑结算锚点。",
+          options: [
+            { score: 3, level: "健康", tone: "healthy", desc: "诊断费＋业务结果/模块订阅" },
+            { score: 1, level: "灰区", tone: "warn", desc: "一口价包干但无量化验收锚" },
+            { score: 0, level: "危险", tone: "danger", desc: "纯按人天/人月派驻或低价靠增项" }
+          ],
+          clauseTitle: "硬条款 #2＋#10｜拒绝纯人天与反无限续约",
+          clauseBody: "按里程碑与独立性验收结算；交接残缺须免费补足，严禁变相延长驻场费。"
+        },
+        {
+          id: "v5",
+          indexLabel: "第 5 题",
+          dimension: "成本算力透明",
+          redline: false,
+          prompt: "单客算力归属、数据路径与费用熔断上限是否诚实透明？",
+          probe: "核验追问：核查 API 直付主体、涉敏出域边界与放量跑量上限。",
+          options: [
+            { score: 3, level: "健康", tone: "healthy", desc: "口径透明、算力隔离且有熔断上限" },
+            { score: 1, level: "灰区", tone: "warn", desc: "含糊打包、未算放量成本" },
+            { score: 0, level: "危险", tone: "danger", desc: "掩盖推理成本或套壳公网黑盒" }
+          ],
+          clauseTitle: "硬条款 #4｜数据不出域与算力隔离红线",
+          clauseBody: "锁死物理/内网边界，严禁未公开数据用于外部训练，明确 API 直付与费用上限熔断。"
+        },
+        {
+          id: "v6",
+          indexLabel: "第 6 题",
+          dimension: "Day 30 撤场独立",
+          redline: true,
+          prompt: "是否敢把“第 30 天甲方骨干无代操独立运转”写进尾款验收条款？",
+          probe: "现场拷问：第 30 天甲方能否独立新增 1 条规则并完成回归测试与一键回滚？",
+          options: [
+            { score: 3, level: "健康", tone: "healthy", desc: "敢签 Day 30 独立撤场条款" },
+            { score: 1, level: "灰区", tone: "warn", desc: "口头答应培训但不挂钩尾款" },
+            { score: 0, level: "危险", tone: "danger", desc: "黑盒锁死，离开厂商即停摆" }
+          ],
+          clauseTitle: "硬条款 #3＋#6＋#9｜配置透明权与 Champion 撤场考核",
+          clauseBody: "专属回归集/规则表/提示词归甲方；1–2 名内部骨干结对；尾款前无代操新增规则＋回归＋一键回滚。"
+        }
+      ];
+
+      var PROJECT_QUESTIONS = [
+        {
+          id: "p1",
+          indexLabel: "维度一",
+          dimension: "业务量与痛点烈度",
+          redline: true,
+          prompt: "下月业务量翻倍时，这一步是否最先崩溃？",
+          probe: "评分锚点：5 分 = 高频刚需、翻倍必崩；1 分 = 一年一两次伪需求。",
+          scales: [
+            { score: 5, label: "高频刚需，翻倍必崩", tone: "healthy" },
+            { score: 4, label: "常态瓶颈，人力吃紧", tone: "healthy" },
+            { score: 3, label: "周期承压，有真痛点", tone: "warn" },
+            { score: 2, label: "低频偶发，现流程可扛", tone: "warn" },
+            { score: 1, label: "一年一两次伪需求", tone: "danger" }
+          ],
+          actionTitle: "痛点烈度补齐｜核实真实高频瓶颈",
+          actionBody: "先拉取近 30 天真实业务频次与人力耗时分布，砍掉展示型低频场景，聚焦翻倍必崩环节。"
+        },
+        {
+          id: "p2",
+          indexLabel: "维度二",
+          dimension: "复杂度与 AI 适配度",
+          redline: true,
+          prompt: "是否真需要大模型，而非确定性脚本/SQL？",
+          probe: "评分锚点：5 分 = 典型非结构化＋多源专业判断；1 分 = 纯确定性规则或不可验证。",
+          scales: [
+            { score: 5, label: "非结构化＋专业判断", tone: "healthy" },
+            { score: 4, label: "语义理解与推理为主", tone: "healthy" },
+            { score: 3, label: "规则语义混合需拆界", tone: "warn" },
+            { score: 2, label: "多数可用脚本替代", tone: "warn" },
+            { score: 1, label: "纯规则或不可验证", tone: "danger" }
+          ],
+          actionTitle: "技术路径校准｜剥离非必要大模型步骤",
+          actionBody: "将确定性抽取、校验与流转交还脚本/SQL，仅在非结构化判断且可客观核验的环节引入模型。"
+        },
+        {
+          id: "p3",
+          indexLabel: "维度三",
+          dimension: "可衡量性与基线清晰度",
+          redline: true,
+          prompt: "30 天后能否对照 Day 0 分母算清硬账？",
+          probe: "评分锚点：5 分 = 人数/耗时/吞吐/错漏全清晰；1 分 = 只能靠“感觉好用”验收。",
+          scales: [
+            { score: 5, label: "耗时/吞吐/错漏全清", tone: "healthy" },
+            { score: 4, label: "核心耗时吞吐可核对", tone: "healthy" },
+            { score: 3, label: "局部有账需补采基线", tone: "warn" },
+            { score: 2, label: "口径模糊难做对照", tone: "warn" },
+            { score: 1, label: "只能靠感觉好用验收", tone: "danger" }
+          ],
+          actionTitle: "Day 0 基线锁定｜补齐可核验验收分母",
+          actionBody: "对照模板 01 补采当前单件耗时、人工复核率与错漏率基线，未写清 30 天量化指标前暂不开工。"
+        },
+        {
+          id: "p4",
+          indexLabel: "维度四",
+          dimension: "数据与组织就绪度",
+          redline: true,
+          prompt: "开工前能否拿到 30–50 份脱敏真样本、接口权限与 1–2 名结对骨干？",
+          probe: "评分锚点：5 分 = 样本、权限与骨干全部就位；1 分 = 没权限没样本没人对接。",
+          scales: [
+            { score: 5, label: "样本权限骨干全就位", tone: "healthy" },
+            { score: 4, label: "样本齐备权限排期明", tone: "healthy" },
+            { score: 3, label: "局部就位一周可打通", tone: "warn" },
+            { score: 2, label: "样例零散跨部门受阻", tone: "warn" },
+            { score: 1, label: "没权限没样本没人接", tone: "danger" }
+          ],
+          actionTitle: "组织与样本前置｜备齐真样本与结对骨干",
+          actionBody: "开工前先集齐 30–50 份脱敏脏样本、拿到最小接口权限，并明确 1–2 名内部骨干全程结对。"
+        }
+      ];
+
+      var state = {
+        mode: "vendor",
+        subject: { vendor: "", project: "" },
+        vendor: { v1: null, v2: null, v3: null, v4: null, v5: null, v6: null },
+        project: { p1: null, p2: null, p3: null, p4: null }
+      };
+
+      var els = {
+        tabVendor: document.getElementById("tab-vendor"),
+        tabProject: document.getElementById("tab-project"),
+        btnSample: document.getElementById("btn-sample"),
+        btnReset: document.getElementById("btn-reset"),
+        subjectInput: document.getElementById("subject-input"),
+        instrumentHeading: document.getElementById("instrument-heading"),
+        instrumentRuleNote: document.getElementById("instrument-rule-note"),
+        questionList: document.getElementById("question-list"),
+        mobileJumpInfo: document.getElementById("mobile-jump-info"),
+        verdictSheet: document.getElementById("verdict-sheet"),
+        progressText: document.getElementById("progress-text"),
+        scoreNum: document.getElementById("score-num"),
+        scoreDenom: document.getElementById("score-denom"),
+        statusStamp: document.getElementById("status-stamp"),
+        verdictTitle: document.getElementById("verdict-title"),
+        verdictSummary: document.getElementById("verdict-summary"),
+        redlineBox: document.getElementById("redline-box"),
+        redlineBoxTitle: document.getElementById("redline-box-title"),
+        redlineBoxBody: document.getElementById("redline-box-body"),
+        matrixSvg: document.getElementById("matrix-svg"),
+        clausesHeading: document.getElementById("clauses-heading"),
+        clausesCount: document.getElementById("clauses-count"),
+        clauseList: document.getElementById("clause-list"),
+        emptyClauses: document.getElementById("empty-clauses"),
+        btnExportPng: document.getElementById("btn-export-png"),
+        btnCopyText: document.getElementById("btn-copy-text"),
+        exportFeedback: document.getElementById("export-feedback"),
+        pngPanel: document.getElementById("png-preview-panel"),
+        pngImg: document.getElementById("png-preview-img"),
+        btnDownloadPng: document.getElementById("btn-download-png"),
+        btnClosePng: document.getElementById("btn-close-png"),
+        themeTop: document.getElementById("theme-toggle-top"),
+        themeFooter: document.getElementById("theme-toggle-footer")
+      };
+
+      function getTodayStr() {
+        var now = new Date();
+        var y = now.getFullYear();
+        var m = String(now.getMonth() + 1).padStart(2, "0");
+        var d = String(now.getDate()).padStart(2, "0");
+        return y + "-" + m + "-" + d;
+      }
+
+      function syncThemeButtons() {
+        var isDark = document.documentElement.classList.contains("dark");
+        if (els.themeTop) els.themeTop.textContent = isDark ? "切换浅色" : "切换深色";
+        if (els.themeFooter) els.themeFooter.textContent = isDark ? "切换浅色模式" : "切换深色模式";
+      }
+
+      function toggleTheme() {
+        var isDark = document.documentElement.classList.toggle("dark");
+        try {
+          localStorage.setItem("fde-diag-theme", isDark ? "dark" : "light");
+        } catch (e) {}
+        syncThemeButtons();
+      }
+
+      if (els.themeTop) els.themeTop.addEventListener("click", toggleTheme);
+      if (els.themeFooter) els.themeFooter.addEventListener("click", toggleTheme);
+      syncThemeButtons();
+
+      function evaluateCurrent() {
+        if (state.mode === "vendor") {
+          var answers = state.vendor;
+          var answered = 0;
+          var total = 0;
+          var redlines = [];
+          var clauses = [];
+
+          VENDOR_QUESTIONS.forEach(function (q) {
+            var val = answers[q.id];
+            if (val !== null) {
+              answered += 1;
+              total += val;
+              if (q.redline && val === 0) {
+                redlines.push(q.indexLabel + "「" + q.dimension + "」");
+              }
+              if (val < 3) {
+                var priority = (q.redline && val === 0) ? 0 : (val === 0 ? 1 : 2);
+                var tagLabel = (q.redline && val === 0) ? "红线必签" : (val === 0 ? "优先封堵" : "补充锁定");
+                var tagClass = (q.redline && val === 0) ? "tag-redline" : (val === 0 ? "tag-redline" : "tag-warn");
+                clauses.push({
+                  priority: priority,
+                  tagLabel: tagLabel,
+                  tagClass: tagClass,
+                  dimension: q.dimension,
+                  score: val,
+                  title: q.clauseTitle,
+                  body: q.clauseBody
+                });
+              }
+            }
+          });
+
+          clauses.sort(function (a, b) { return a.priority - b.priority; });
+
+          var complete = answered === VENDOR_QUESTIONS.length;
+          var hasRedline = redlines.length > 0;
+          var tier = "pending";
+          var stamp = "待完成作答";
+          var title = "请逐项完成六条试金石打分";
+          var summary = "作答过程全部在浏览器本地完成。也可以点击上方“看样例报告”，立即查看一票红线警示与《表 10》反制条款。";
+
+          if (hasRedline) {
+            tier = "redline";
+            stamp = "一票红线警示";
+            title = "高度疑似“FDE漂绿”，切勿按现状签单";
+            summary = complete
+              ? "须先按下方《表 10》硬条款重谈商业报价与 Day 30 独立撤场验收，否则建议终止签约。"
+              : "当前已命中核心红线（尚余 " + (VENDOR_QUESTIONS.length - answered) + " 题未答），请答完后导出完整《表 10》合同反制条款。";
+          } else if (complete) {
+            if (total >= 14) {
+              tier = "healthy";
+              stamp = "真 FDE 飞轮";
+              title = "真 FDE 飞轮信号（健康）";
+              summary = "六项试金石整体健康且未触红线。签约时仍建议附带模板 04，将主干升级权与 Day 30 独立撤场条款写入正式合同。";
+            } else if (total >= 8) {
+              tier = "warn";
+              stamp = "高危灰区";
+              title = "高危灰区，须封死合同硬条款再推进";
+              summary = "虽未触发一票红线，但复用度、范围边界或算力口径存在明显风险点。推进前须将下方对应硬条款逐条写入合同附件。";
+            } else {
+              tier = "danger";
+              stamp = "换皮外包特征";
+              title = "换皮外包特征显著";
+              summary = "多项核心工程与商业指标落在低分段，呈现典型人力外包特征。建议重新比选供应商或先以极小范围诊断单验真。";
+            }
+          } else if (answered > 0) {
+            title = "已完成 " + answered + " / " + VENDOR_QUESTIONS.length + " 题";
+            summary = "继续完成其余 " + (VENDOR_QUESTIONS.length - answered) + " 题，即可生成完整定性结论、合同条款与 2x 高清 PNG 诊断卡。";
+          }
+
+          return {
+            mode: "vendor",
+            maxScore: 18,
+            total: total,
+            answered: answered,
+            count: VENDOR_QUESTIONS.length,
+            complete: complete,
+            hasRedline: hasRedline,
+            redlines: redlines,
+            redlineNote: hasRedline
+              ? "命中项：" + redlines.join("、") + "得 0 分（白皮书规则：第 4 或第 6 题得 0 分即一票否决，不可靠总分抵消）。"
+              : "",
+            tier: tier,
+            stamp: stamp,
+            title: title,
+            summary: summary,
+            clauses: clauses
+          };
+        } else {
+          var pAnswers = state.project;
+          var pAnswered = 0;
+          var pTotal = 0;
+          var pRedlines = [];
+          var pActions = [];
+
+          PROJECT_QUESTIONS.forEach(function (q) {
+            var val = pAnswers[q.id];
+            if (val !== null) {
+              pAnswered += 1;
+              pTotal += val;
+              if (val === 1) {
+                pRedlines.push(q.indexLabel + "「" + q.dimension + "」");
+              }
+              if (val <= 3) {
+                pActions.push({
+                  priority: val === 1 ? 0 : (val === 2 ? 1 : 2),
+                  tagLabel: val === 1 ? "一票红灯" : (val === 2 ? "优先补齐" : "建议加固"),
+                  tagClass: val === 1 ? "tag-redline" : "tag-warn",
+                  dimension: q.dimension,
+                  score: val,
+                  title: q.actionTitle,
+                  body: q.actionBody
+                });
+              }
+            }
+          });
+
+          pActions.sort(function (a, b) { return a.priority - b.priority; });
+
+          var pComplete = pAnswered === PROJECT_QUESTIONS.length;
+          var pHasRedline = pRedlines.length > 0;
+          var pTier = "pending";
+          var pStamp = "待完成作答";
+          var pTitle = "请逐项完成四维准入评分";
+          var pSummary = "依据白皮书模板 01，满分 20 分，15 分准入，任意单维得 1 分即亮红灯淘汰。可点上方“看样例报告”体验完整结果。";
+
+          if (pHasRedline) {
+            pTier = "redline";
+            pStamp = "一票红灯淘汰";
+            pTitle = "触发一票红灯，直接淘汰或转入观察池";
+            pSummary = pComplete
+              ? "请先补齐下方红灯短板再重新评审，避免工程投入沉没在伪需求或无基线项目上。"
+              : "当前已有单维得 1 分（尚余 " + (PROJECT_QUESTIONS.length - pAnswered) + " 维未评），答完后可导出完整改进清单。";
+          } else if (pComplete) {
+            if (pTotal >= 15) {
+              pTier = "healthy";
+              pStamp = "准予试点";
+              pTitle = "准予进入试点，立即锁死 Day\u00A00 基线与 1–2 项首期目标";
+              pSummary = "四维均衡且达到 15 分准入线。建议立即使用模板 01 锁定 Day 0 基线分母，并以 30 天单点闭环推进首期试点。";
+            } else if (pTotal >= 11) {
+              pTier = "warn";
+              pStamp = "暂缓排期";
+              pTitle = "暂缓排期，先补齐低分短板";
+              pSummary = "需求具备一定潜力但尚未跨过 15 分准入线。请先按下方清单补足低分短板后，再安排研发或采购立项。";
+            } else {
+              pTier = "danger";
+              pStamp = "红灯暂缓";
+              pTitle = "红灯暂缓，避免 80% 工程耗在错误需求上";
+              pSummary = "四维总分偏低，投入产出与落地条件均不充分。建议转入观察池，待业务量、基线或数据条件成熟后重评。";
+            }
+          } else if (pAnswered > 0) {
+            pTitle = "已完成 " + pAnswered + " / " + PROJECT_QUESTIONS.length + " 维评分";
+            pSummary = "继续完成其余 " + (PROJECT_QUESTIONS.length - pAnswered) + " 维评分，即可生成立项准入结论与诊断卡。";
+          }
+
+          return {
+            mode: "project",
+            maxScore: 20,
+            total: pTotal,
+            answered: pAnswered,
+            count: PROJECT_QUESTIONS.length,
+            complete: pComplete,
+            hasRedline: pHasRedline,
+            redlines: pRedlines,
+            redlineNote: pHasRedline
+              ? "红灯维度：" + pRedlines.join("、") + "得 1 分（模板 01 规则：任意单项得 1 分即直接淘汰或转入观察池，不可靠总分抵消）。"
+              : "",
+            tier: pTier,
+            stamp: pStamp,
+            title: pTitle,
+            summary: pSummary,
+            clauses: pActions
+          };
+        }
+      }
+
+      function renderQuestions() {
+        var list = els.questionList;
+        list.innerHTML = "";
+        els.subjectInput.value = state.subject[state.mode];
+
+        if (state.mode === "vendor") {
+          els.instrumentHeading.textContent = "六条反漂绿试金石";
+          els.instrumentRuleNote.textContent = "满分 18 分 · 第 4 / 6 题得 0 分触发一票红线";
+          els.subjectInput.placeholder = "例如：某 AI 交付供应商 / 拟签约 FDE 团队";
+
+          VENDOR_QUESTIONS.forEach(function (q) {
+            var li = document.createElement("li");
+            li.className = "question-item";
+            li.id = "q-" + q.id;
+
+            var header = document.createElement("div");
+            header.className = "q-header";
+            var titleWrap = document.createElement("div");
+            titleWrap.className = "q-title-wrap";
+
+            var idxSpan = document.createElement("span");
+            idxSpan.className = "q-index";
+            idxSpan.textContent = q.indexLabel;
+
+            var dimH3 = document.createElement("h3");
+            dimH3.className = "q-dim";
+            dimH3.textContent = q.dimension;
+
+            titleWrap.appendChild(idxSpan);
+            titleWrap.appendChild(dimH3);
+            header.appendChild(titleWrap);
+
+            if (q.redline) {
+              var flag = document.createElement("span");
+              flag.className = "q-flag";
+              flag.textContent = "一票红线项";
+              header.appendChild(flag);
+            }
+
+            var promptP = document.createElement("p");
+            promptP.className = "q-prompt";
+            promptP.textContent = q.prompt;
+
+            var probeP = document.createElement("p");
+            probeP.className = "q-probe";
+            probeP.textContent = q.probe;
+
+            var group = document.createElement("div");
+            group.className = "options-grid-3";
+            group.setAttribute("role", "radiogroup");
+            group.setAttribute("aria-label", q.indexLabel + " " + q.dimension);
+
+            q.options.forEach(function (opt) {
+              var checked = state.vendor[q.id] === opt.score;
+              var lbl = document.createElement("label");
+              lbl.className = "option-tile tone-" + opt.tone + (checked ? " is-checked" : "");
+
+              var input = document.createElement("input");
+              input.type = "radio";
+              input.name = q.id;
+              input.value = String(opt.score);
+              input.className = "sr-only";
+              input.checked = checked;
+              input.addEventListener("change", function () {
+                state.vendor[q.id] = opt.score;
+                clearUnansweredHighlight();
+                renderQuestions();
+                renderVerdict();
+                hidePngPreview();
+              });
+
+              var topRow = document.createElement("span");
+              topRow.className = "opt-top";
+
+              var scoreSpan = document.createElement("span");
+              scoreSpan.className = "opt-score";
+              scoreSpan.textContent = opt.score + " 分 · " + opt.level;
+
+              var ind = document.createElement("span");
+              ind.className = "opt-indicator";
+              ind.setAttribute("aria-hidden", "true");
+
+              topRow.appendChild(scoreSpan);
+              topRow.appendChild(ind);
+
+              var descSpan = document.createElement("span");
+              descSpan.className = "opt-desc";
+              descSpan.textContent = opt.desc;
+
+              lbl.appendChild(input);
+              lbl.appendChild(topRow);
+              lbl.appendChild(descSpan);
+              group.appendChild(lbl);
+            });
+
+            li.appendChild(header);
+            li.appendChild(promptP);
+            li.appendChild(probeP);
+            li.appendChild(group);
+            list.appendChild(li);
+          });
+        } else {
+          els.instrumentHeading.textContent = "模板 01 · 四维立项准入评分";
+          els.instrumentRuleNote.textContent = "满分 20 分 · 15 分准入 · 任意单维得 1 分红灯淘汰";
+          els.subjectInput.placeholder = "例如：内部文档审校智能体首期试点";
+
+          PROJECT_QUESTIONS.forEach(function (q) {
+            var li = document.createElement("li");
+            li.className = "question-item";
+            li.id = "q-" + q.id;
+
+            var header = document.createElement("div");
+            header.className = "q-header";
+            var titleWrap = document.createElement("div");
+            titleWrap.className = "q-title-wrap";
+
+            var idxSpan = document.createElement("span");
+            idxSpan.className = "q-index";
+            idxSpan.textContent = q.indexLabel;
+
+            var dimH3 = document.createElement("h3");
+            dimH3.className = "q-dim";
+            dimH3.textContent = q.dimension;
+
+            titleWrap.appendChild(idxSpan);
+            titleWrap.appendChild(dimH3);
+            header.appendChild(titleWrap);
+
+            var promptP = document.createElement("p");
+            promptP.className = "q-prompt";
+            promptP.textContent = q.prompt;
+
+            var probeP = document.createElement("p");
+            probeP.className = "q-probe";
+            probeP.textContent = q.probe;
+
+            var group = document.createElement("div");
+            group.className = "options-grid-5";
+            group.setAttribute("role", "radiogroup");
+            group.setAttribute("aria-label", q.indexLabel + " " + q.dimension);
+
+            q.scales.forEach(function (sc) {
+              var checked = state.project[q.id] === sc.score;
+              var lbl = document.createElement("label");
+              lbl.className = "scale-tile tone-" + sc.tone + (checked ? " is-checked" : "");
+
+              var input = document.createElement("input");
+              input.type = "radio";
+              input.name = q.id;
+              input.value = String(sc.score);
+              input.className = "sr-only";
+              input.checked = checked;
+              input.addEventListener("change", function () {
+                state.project[q.id] = sc.score;
+                clearUnansweredHighlight();
+                renderQuestions();
+                renderVerdict();
+                hidePngPreview();
+              });
+
+              var scaleTop = document.createElement("span");
+              scaleTop.className = "scale-top";
+
+              var numSpan = document.createElement("span");
+              numSpan.className = "scale-num";
+              numSpan.textContent = sc.score + " 分";
+
+              var sInd = document.createElement("span");
+              sInd.className = "opt-indicator";
+              sInd.setAttribute("aria-hidden", "true");
+
+              scaleTop.appendChild(numSpan);
+              scaleTop.appendChild(sInd);
+
+              var labelSpan = document.createElement("span");
+              labelSpan.className = "scale-label";
+              labelSpan.textContent = sc.label;
+
+              lbl.appendChild(input);
+              lbl.appendChild(scaleTop);
+              lbl.appendChild(labelSpan);
+              group.appendChild(lbl);
+            });
+
+            li.appendChild(header);
+            li.appendChild(promptP);
+            li.appendChild(probeP);
+            li.appendChild(group);
+            list.appendChild(li);
+          });
+        }
+      }
+
+      function renderMatrixSvg(res) {
+        var svg = els.matrixSvg;
+        var ns = "http://www.w3.org/2000/svg";
+        var isVendor = res.mode === "vendor";
+        var rows = isVendor ? VENDOR_QUESTIONS : PROJECT_QUESTIONS;
+        var maxItem = isVendor ? 3 : 5;
+        var rowH = 28;
+        var topPad = 4;
+        var height = topPad * 2 + rows.length * rowH;
+
+        svg.setAttribute("viewBox", "0 0 384 " + height);
+
+        while (svg.children.length > 2) {
+          svg.removeChild(svg.lastChild);
+        }
+
+        var barX = 128;
+        var barW = 166;
+        var barH = 10;
+
+        rows.forEach(function (q, idx) {
+          var val = isVendor ? state.vendor[q.id] : state.project[q.id];
+          var y = topPad + idx * rowH;
+          var textY = y + 18;
+          var rectY = y + 9;
+
+          var label = document.createElementNS(ns, "text");
+          label.setAttribute("x", "2");
+          label.setAttribute("y", String(textY));
+          label.setAttribute("font-size", "12");
+          label.setAttribute("fill", "var(--ink)");
+          label.textContent = q.dimension;
+          svg.appendChild(label);
+
+          var track = document.createElementNS(ns, "rect");
+          track.setAttribute("x", String(barX));
+          track.setAttribute("y", String(rectY));
+          track.setAttribute("width", String(barW));
+          track.setAttribute("height", String(barH));
+          track.setAttribute("rx", "2");
+          track.setAttribute("fill", "var(--track)");
+          svg.appendChild(track);
+
+          var scoreColor = "var(--muted)";
+          var scoreText = "未评";
+
+          if (val !== null) {
+            var isRed = isVendor ? (q.redline && val === 0) : (val === 1);
+            var fillColor = "var(--accent-text)";
+            if (isVendor) {
+              if (val === 0) fillColor = "var(--danger)";
+              else if (val === 1) fillColor = "var(--warn)";
+            } else {
+              if (val === 1) fillColor = "var(--danger)";
+              else if (val <= 3) fillColor = "var(--warn)";
+            }
+
+            if (val > 0) {
+              var fillW = Math.round((val / maxItem) * barW);
+              var bar = document.createElementNS(ns, "rect");
+              bar.setAttribute("x", String(barX));
+              bar.setAttribute("y", String(rectY));
+              bar.setAttribute("width", String(fillW));
+              bar.setAttribute("height", String(barH));
+              bar.setAttribute("rx", "2");
+              bar.setAttribute("fill", fillColor);
+              svg.appendChild(bar);
+            } else {
+              /* 0 分不绘非零假红柱：使用红线空槽边框明确表示零分 */
+              track.setAttribute("fill", "var(--danger-soft)");
+              track.setAttribute("stroke", "var(--danger)");
+              track.setAttribute("stroke-width", "1");
+            }
+
+            scoreColor = fillColor;
+            scoreText = isRed ? (val + " / " + maxItem + " 红线") : (val + " / " + maxItem);
+          }
+
+          var scoreEl = document.createElementNS(ns, "text");
+          scoreEl.setAttribute("x", "382");
+          scoreEl.setAttribute("y", String(textY));
+          scoreEl.setAttribute("text-anchor", "end");
+          scoreEl.setAttribute("font-size", "12");
+          scoreEl.setAttribute("font-weight", val !== null ? "600" : "400");
+          scoreEl.setAttribute("fill", scoreColor);
+          scoreEl.textContent = scoreText;
+          svg.appendChild(scoreEl);
+        });
+      }
+
+      function renderVerdict() {
+        var res = evaluateCurrent();
+        var unit = res.mode === "vendor" ? "题" : "维";
+        els.progressText.textContent = "已答 " + res.answered + " / " + res.count + " " + unit;
+        els.mobileJumpInfo.textContent = "已答 " + res.answered + " / " + res.count + " " + unit + (res.answered > 0 ? " · 当前 " + res.total + "/" + res.maxScore + " 分" : "");
+
+        els.scoreNum.textContent = res.answered > 0 ? String(res.total) : "--";
+        els.scoreDenom.textContent = "/ " + res.maxScore + " 分";
+
+        els.verdictSheet.className = "verdict-sheet" + (
+          res.tier === "redline" || res.tier === "danger" ? " state-redline" :
+          res.tier === "healthy" ? " state-healthy" :
+          res.tier === "warn" ? " state-warn" : ""
+        );
+
+        els.statusStamp.textContent = res.stamp;
+        els.statusStamp.className = "status-stamp" + (
+          res.tier === "redline" || res.tier === "danger" ? " stamp-danger" :
+          res.tier === "healthy" ? " stamp-healthy" :
+          res.tier === "warn" ? " stamp-warn" : ""
+        );
+
+        els.verdictTitle.textContent = res.title;
+        els.verdictSummary.textContent = res.summary;
+
+        if (res.hasRedline) {
+          els.redlineBox.hidden = false;
+          els.redlineBoxTitle.textContent = res.mode === "vendor" ? "一票红线触发说明" : "一票红灯淘汰说明";
+          els.redlineBoxBody.textContent = res.redlineNote;
+        } else {
+          els.redlineBox.hidden = true;
+        }
+
+        /* 空态弱化导出按钮，答完后点亮实心主色 */
+        els.btnExportPng.className = "btn btn-primary" + (res.complete ? "" : " is-pending");
+        els.btnExportPng.textContent = res.complete ? "生成高清 PNG 卡" : "答完可生成 PNG 卡";
+
+        renderMatrixSvg(res);
+
+        els.clausesHeading.textContent = res.mode === "vendor"
+          ? "《表 10》建议优先写入合同的反制硬条款"
+          : "立项前建议优先补齐的短板动作";
+        els.clausesCount.textContent = res.clauses.length + " 项";
+        els.clauseList.innerHTML = "";
+
+        if (res.clauses.length > 0) {
+          els.emptyClauses.hidden = true;
+          res.clauses.forEach(function (c) {
+            var li = document.createElement("li");
+            li.className = "clause-item";
+
+            var top = document.createElement("div");
+            top.className = "clause-top";
+
+            var tSpan = document.createElement("span");
+            tSpan.className = "clause-title";
+            tSpan.textContent = c.title;
+
+            var tag = document.createElement("span");
+            tag.className = "clause-tag " + c.tagClass;
+            tag.textContent = c.tagLabel;
+
+            top.appendChild(tSpan);
+            top.appendChild(tag);
+
+            var bodyP = document.createElement("p");
+            bodyP.className = "clause-body";
+            bodyP.textContent = c.body;
+
+            li.appendChild(top);
+            li.appendChild(bodyP);
+            els.clauseList.appendChild(li);
+          });
+        } else {
+          els.emptyClauses.hidden = false;
+          if (res.complete) {
+            els.emptyClauses.textContent = res.mode === "vendor"
+              ? "六条试金石均获满分。建议签约时仍附带白皮书模板 04，书面锁定资产归属与 Day 30 独立撤场条款。"
+              : "四项准入维度均达 4 分以上，无显著短板。可直接按白皮书模板 01 锁定 Day 0 基线并启动 30 天试点。";
+          } else {
+            els.emptyClauses.textContent = res.mode === "vendor"
+              ? "完成打分后，此处将按严重度自动输出白皮书《表 10》反制硬条款。"
+              : "完成四维评分后，此处将自动列出需要优先补齐的立项短板。";
+          }
+        }
+      }
+
+      function clearUnansweredHighlight() {
+        var nodes = document.querySelectorAll(".is-unanswered-focus");
+        for (var i = 0; i < nodes.length; i++) {
+          nodes[i].classList.remove("is-unanswered-focus");
+        }
+      }
+
+      function focusFirstUnanswered() {
+        var qs = state.mode === "vendor" ? VENDOR_QUESTIONS : PROJECT_QUESTIONS;
+        var ans = state.mode === "vendor" ? state.vendor : state.project;
+        for (var i = 0; i < qs.length; i++) {
+          if (ans[qs[i].id] === null) {
+            var el = document.getElementById("q-" + qs[i].id);
+            if (el) {
+              clearUnansweredHighlight();
+              el.classList.add("is-unanswered-focus");
+              el.scrollIntoView({ behavior: "smooth", block: "center" });
+            }
+            return qs[i].indexLabel;
+          }
+        }
+        return null;
+      }
+
+      function setFeedback(msg, isWarn) {
+        els.exportFeedback.textContent = msg;
+        els.exportFeedback.className = "export-feedback" + (isWarn ? " is-warn" : "");
+      }
+
+      function hidePngPreview() {
+        els.pngPanel.hidden = true;
+      }
+
+      function buildSummaryText() {
+        var res = evaluateCurrent();
+        var subject = state.subject[state.mode].trim() || (res.mode === "vendor" ? "未命名供应商/团队" : "未命名 AI 试点需求");
+        var lines = [];
+        lines.push("【反“FDE漂绿”三分钟诊断评审纪要】");
+        lines.push("评估日期：" + getTodayStr());
+        lines.push("评估模式：" + (res.mode === "vendor" ? "模式一｜测供应商 / FDE 团队（六条反漂绿试金石）" : "模式二｜测自家 AI 需求立项（模板 01 四维准入）"));
+        lines.push("评估对象：" + subject);
+        lines.push("综合得分：" + res.total + " / " + res.maxScore + " 分");
+        lines.push("诊断定性：" + res.title);
+        if (res.hasRedline) {
+          lines.push("红线预警：" + res.redlineNote);
+        }
+        lines.push("");
+        lines.push("一、分项评分明细");
+        if (res.mode === "vendor") {
+          VENDOR_QUESTIONS.forEach(function (q) {
+            var v = state.vendor[q.id];
+            var opt = q.options.filter(function (o) { return o.score === v; })[0];
+            var mark = (q.redline && v === 0) ? " [触发一票红线]" : "";
+            lines.push("- " + q.indexLabel + " " + q.dimension + "：" + v + "/3 分（" + (opt ? opt.desc : "") + "）" + mark);
+          });
+        } else {
+          PROJECT_QUESTIONS.forEach(function (q) {
+            var v = state.project[q.id];
+            var sc = q.scales.filter(function (s) { return s.score === v; })[0];
+            var mark = (v === 1) ? " [触发一票红灯]" : "";
+            lines.push("- " + q.indexLabel + " " + q.dimension + "：" + v + "/5 分（" + (sc ? sc.label : "") + "）" + mark);
+          });
+        }
+        lines.push("");
+        lines.push(res.mode === "vendor" ? "二、建议优先写入合同的《表 10》反制硬条款" : "二、立项前建议优先补齐的短板动作");
+        if (res.clauses.length > 0) {
+          res.clauses.forEach(function (c, i) {
+            lines.push((i + 1) + ". [" + c.tagLabel + "] " + c.title);
+            lines.push("   " + c.body);
+          });
+        } else {
+          lines.push(res.mode === "vendor"
+            ? "- 六项均达健康档，建议仍按白皮书模板 04 书面锁定 Day 30 独立撤场与资产归属。"
+            : "- 四维均达健康档，建议按模板 01 锁定 Day 0 基线并启动 30 天首期试点。");
+        }
+        lines.push("");
+        lines.push("依据出处：" + WHITEPAPER_FULL);
+        lines.push(AUTHOR_LINE);
+        lines.push("开源仓库：" + REPO_URL + "（CC BY-NC-SA 4.0）");
+        return lines.join("\n");
+      }
+
+      /* CJK-aware Canvas line wrapper (protects short tokens & avoids awkward single-char/mid-word splits) */
+      function wrapCanvasText(ctx, text, maxWidth) {
+        var raw = String(text || "");
+        var paragraphs = raw.split("\n");
+        var lines = [];
+        paragraphs.forEach(function (para) {
+          if (!para) {
+            lines.push("");
+            return;
+          }
+          /* Prefer natural clause break after comma if wrapping a short headline like "准予进入试点，立即锁死..." */
+          if (ctx.measureText(para).width > maxWidth && para.indexOf("，") > 2 && para.indexOf("，") < para.length - 4) {
+            var commaIdx = para.indexOf("，");
+            var head = para.slice(0, commaIdx + 1);
+            var tail = para.slice(commaIdx + 1);
+            if (ctx.measureText(head).width <= maxWidth && ctx.measureText(tail).width <= maxWidth) {
+              lines.push(head);
+              lines.push(tail);
+              return;
+            }
+          }
+          var tokens = para.match(/[A-Za-z0-9][A-Za-z0-9.\-–/+^]*|[\s]|./g) || [];
+          var line = "";
+          for (var i = 0; i < tokens.length; i++) {
+            var tok = tokens[i];
+            var test = line + tok;
+            if (ctx.measureText(test).width > maxWidth && line.length > 0) {
+              lines.push(line.trimEnd());
+              line = tok.trimStart();
+            } else {
+              line = test;
+            }
+          }
+          if (line) lines.push(line);
+        });
+        return lines;
+      }
+
+      function generateDiagnosticPng() {
+        var res = evaluateCurrent();
+        if (!res.complete) {
+          var missing = focusFirstUnanswered();
+          setFeedback("尚有未完成项（已定位至" + (missing || "未答项") + "），全部答完后即可生成高清诊断卡，或点上方“看样例报告”。", true);
+          return;
+        }
+
+        var subject = state.subject[state.mode].trim() || (res.mode === "vendor" ? "未命名评估对象" : "未命名 AI 试点需求");
+        var W = 720;
+        var SCALE = 2;
+        var PAD = 24;
+        var INNER_X = PAD + 28;
+        var INNER_W = W - (PAD + 28) * 2;
+        var FONT = '-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif';
+
+        var accentHex = "#1B4D3E";
+        var accentSoft = "#EBF4F0";
+        var stampBorder = "#1B4D3E";
+        if (res.tier === "redline" || res.tier === "danger") {
+          accentHex = "#B42318";
+          accentSoft = "#FEF3F2";
+          stampBorder = "#B42318";
+        } else if (res.tier === "warn") {
+          accentHex = "#92400E";
+          accentSoft = "#FDF5EB";
+          stampBorder = "#92400E";
+        }
+
+        var measureCanvas = document.createElement("canvas");
+        var mctx = measureCanvas.getContext("2d");
+
+        /* Exact layout measurements (shared between height calculation and draw pass) */
+        var scoreColW = 152;
+        var verdictRightOffset = scoreColW + 24;
+        mctx.font = "600 19px " + FONT;
+        var subjectLines = wrapCanvasText(mctx, "评估对象：" + subject, INNER_W);
+
+        mctx.font = "600 19px " + FONT;
+        var verdictLines = wrapCanvasText(mctx, res.title, INNER_W - verdictRightOffset - 18);
+
+        mctx.font = "400 13px " + FONT;
+        var summaryLines = wrapCanvasText(mctx, res.summary, INNER_W - 36);
+        var redlineLines = res.hasRedline ? wrapCanvasText(mctx, res.redlineNote, INNER_W - 32) : [];
+
+        var maxShowClauses = 4;
+        var shownClauses = res.clauses.slice(0, maxShowClauses);
+        var extraClauseCount = Math.max(0, res.clauses.length - maxShowClauses);
+        var clauseLayouts = shownClauses.map(function (c) {
+          mctx.font = "600 14px " + FONT;
+          var tLines = wrapCanvasText(mctx, c.title, INNER_W - 88);
+          mctx.font = "400 13px " + FONT;
+          var bLines = wrapCanvasText(mctx, c.body, INNER_W);
+          return { item: c, tLines: tLines, bLines: bLines, h: tLines.length * 20 + bLines.length * 19 + 20 };
+        });
+
+        var emptyClauseText = res.mode === "vendor"
+          ? "各项试金石均达健康档，建议仍附带白皮书模板 04 锁死 Day 30 独立撤场与资产归属条款。"
+          : "四项维度均达准入线以上，建议按白皮书模板 01 锁定 Day 0 基线后启动 30 天首期试点。";
+        mctx.font = "400 13px " + FONT;
+        var emptyClauseLines = wrapCanvasText(mctx, emptyClauseText, INNER_W);
+
+        mctx.font = "400 12px " + FONT;
+        var footerLine3Text = WHITEPAPER_FULL + " · CC BY-NC-SA 4.0";
+        var footerLine3Lines = wrapCanvasText(mctx, footerLine3Text, INNER_W);
+
+        var qs = res.mode === "vendor" ? VENDOR_QUESTIONS : PROJECT_QUESTIONS;
+
+        /* Compute exact vertical positions deterministically (zero dead gap!) */
+        var y = PAD + 5 + 26;                  // masthead baseline
+        var mastheadRuleY = y + 14;
+        var modeLineY = mastheadRuleY + 24;
+        var subjectStartY = modeLineY + 26;
+        var verdictBoxY = subjectStartY + (subjectLines.length - 1) * 25 + 18;
+
+        var topBandH = Math.max(76, 46 + verdictLines.length * 26);
+        var verdictBoxH = topBandH + 22 + summaryLines.length * 19 + 14;
+        var cursorY = verdictBoxY + verdictBoxH;
+
+        var redlineBoxY = 0;
+        var redlineBoxH = 0;
+        if (res.hasRedline) {
+          redlineBoxY = cursorY + 14;
+          redlineBoxH = 38 + redlineLines.length * 19 + 10;
+          cursorY = redlineBoxY + redlineBoxH;
+        }
+
+        var matrixHeadY = cursorY + 28;
+        var matrixStartY = matrixHeadY + 22;
+        var matrixRowH = 50;
+        cursorY = matrixStartY + qs.length * matrixRowH;
+
+        var clausesHeadY = cursorY + 30;
+        var clausesStartY = clausesHeadY + 24;
+        if (clauseLayouts.length > 0) {
+          cursorY = clausesStartY + clauseLayouts.reduce(function (acc, cl) { return acc + cl.h; }, 0);
+          if (extraClauseCount > 0) cursorY += 24;
+        } else {
+          cursorY = clausesStartY + emptyClauseLines.length * 19 + 14;
+        }
+
+        var footerRuleY = cursorY + 18;
+        var footerAuthorY = footerRuleY + 24;
+        var footerRepoY = footerAuthorY + 20;
+        var footerBookY = footerRepoY + 18;
+        var footerPrivacyY = footerBookY + footerLine3Lines.length * 17 + 2;
+        var totalH = footerPrivacyY + 22 + PAD;
+
+        var canvas = document.createElement("canvas");
+        canvas.width = W * SCALE;
+        canvas.height = totalH * SCALE;
+        var ctx = canvas.getContext("2d");
+        ctx.scale(SCALE, SCALE);
+
+        /* Crisp white paper background */
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, 0, W, totalH);
+
+        /* Outer Swiss architectural hairline frame */
+        ctx.strokeStyle = "#D5DCE4";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(PAD + 0.5, PAD + 0.5, W - PAD * 2 - 1, totalH - PAD * 2 - 1);
+
+        /* Bold top verdict ink rule */
+        ctx.fillStyle = accentHex;
+        ctx.fillRect(PAD, PAD, W - PAD * 2, 5);
+
+        /* Masthead line */
+        ctx.font = "600 13px " + FONT;
+        ctx.fillStyle = "#4B5563";
+        ctx.textAlign = "left";
+        ctx.fillText("反“FDE漂绿”三分钟诊断卡 · 2027版白皮书", INNER_X, y);
+
+        ctx.font = "400 13px " + FONT;
+        ctx.fillStyle = "#64748B";
+        ctx.textAlign = "right";
+        ctx.fillText(getTodayStr(), INNER_X + INNER_W, y);
+        ctx.textAlign = "left";
+
+        ctx.fillStyle = "#DCE1E7";
+        ctx.fillRect(INNER_X, mastheadRuleY, INNER_W, 1);
+
+        /* Mode & Subject */
+        ctx.font = "600 13px " + FONT;
+        ctx.fillStyle = accentHex;
+        ctx.fillText(res.mode === "vendor" ? "模式一 · 供应商 / FDE 团队反漂绿核验" : "模式二 · 自家 AI 需求四维立项准入", INNER_X, modeLineY);
+
+        ctx.font = "600 19px " + FONT;
+        ctx.fillStyle = "#111418";
+        var sy = subjectStartY;
+        subjectLines.forEach(function (line) {
+          ctx.fillText(line, INNER_X, sy);
+          sy += 25;
+        });
+
+        /* Verdict Hero Box */
+        ctx.fillStyle = "#F5F7F9";
+        ctx.fillRect(INNER_X, verdictBoxY, INNER_W, verdictBoxH);
+        ctx.strokeStyle = "#DCE1E7";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(INNER_X + 0.5, verdictBoxY + 0.5, INNER_W - 1, verdictBoxH - 1);
+
+        /* Left score column with quiet caption and vertical divider */
+        ctx.font = "500 12px " + FONT;
+        ctx.fillStyle = "#64748B";
+        ctx.fillText("综合得分", INNER_X + 20, verdictBoxY + 30);
+
+        ctx.font = "600 42px " + FONT;
+        ctx.fillStyle = "#111418";
+        var scoreBaseY = verdictBoxY + 76;
+        ctx.fillText(String(res.total), INNER_X + 18, scoreBaseY);
+        var numW = ctx.measureText(String(res.total)).width;
+        ctx.font = "400 15px " + FONT;
+        ctx.fillStyle = "#4B5563";
+        ctx.fillText(" / " + res.maxScore + " 分", INNER_X + 20 + numW, scoreBaseY - 2);
+
+        ctx.fillStyle = "#DCE1E7";
+        ctx.fillRect(INNER_X + scoreColW, verdictBoxY + 18, 1, topBandH - 18);
+
+        /* Stamp + Verdict title on right */
+        var rightX = INNER_X + verdictRightOffset;
+        ctx.font = "600 12px " + FONT;
+        var stampW = Math.ceil(ctx.measureText(res.stamp).width) + 18;
+        ctx.fillStyle = accentSoft;
+        ctx.fillRect(rightX, verdictBoxY + 18, stampW, 24);
+        ctx.strokeStyle = stampBorder;
+        ctx.strokeRect(rightX + 0.5, verdictBoxY + 18.5, stampW - 1, 23);
+        ctx.fillStyle = accentHex;
+        ctx.fillText(res.stamp, rightX + 9, verdictBoxY + 34);
+
+        ctx.font = "600 19px " + FONT;
+        ctx.fillStyle = "#111418";
+        var vy = verdictBoxY + 66;
+        verdictLines.forEach(function (line) {
+          ctx.fillText(line, rightX, vy);
+          vy += 26;
+        });
+
+        /* Summary inside verdict box */
+        var sumRuleY = verdictBoxY + topBandH + 10;
+        ctx.fillStyle = "#E2E7ED";
+        ctx.fillRect(INNER_X + 18, sumRuleY, INNER_W - 36, 1);
+        ctx.font = "400 13px " + FONT;
+        ctx.fillStyle = "#4B5563";
+        var sumY = sumRuleY + 20;
+        summaryLines.forEach(function (line) {
+          ctx.fillText(line, INNER_X + 18, sumY);
+          sumY += 19;
+        });
+
+        /* Redline Callout Box */
+        if (res.hasRedline) {
+          ctx.fillStyle = "#FEF3F2";
+          ctx.fillRect(INNER_X, redlineBoxY, INNER_W, redlineBoxH);
+          ctx.strokeStyle = "#E5A9A3";
+          ctx.strokeRect(INNER_X + 0.5, redlineBoxY + 0.5, INNER_W - 1, redlineBoxH - 1);
+
+          ctx.font = "600 13px " + FONT;
+          ctx.fillStyle = "#B42318";
+          ctx.fillText(res.mode === "vendor" ? "一票红线触发说明" : "一票红灯淘汰说明", INNER_X + 16, redlineBoxY + 22);
+
+          ctx.font = "400 13px " + FONT;
+          ctx.fillStyle = "#111418";
+          var ry = redlineBoxY + 42;
+          redlineLines.forEach(function (line) {
+            ctx.fillText(line, INNER_X + 16, ry);
+            ry += 19;
+          });
+        }
+
+        /* Dimension Score Matrix (wide left column prevents any label/bar collision!) */
+        ctx.font = "600 14px " + FONT;
+        ctx.fillStyle = "#111418";
+        ctx.fillText("分项诊断明细", INNER_X, matrixHeadY);
+        ctx.fillStyle = "#111418";
+        ctx.fillRect(INNER_X, matrixHeadY + 10, INNER_W, 1.5);
+
+        var maxPerItem = res.mode === "vendor" ? 3 : 5;
+        var barStart = INNER_X + 214;
+        var barWidth = 270;
+        var my = matrixStartY;
+
+        qs.forEach(function (q, qIdx) {
+          var v = res.mode === "vendor" ? state.vendor[q.id] : state.project[q.id];
+          var isRed = res.mode === "vendor" ? (q.redline && v === 0) : (v === 1);
+          var cFill = "#1B4D3E";
+          if (res.mode === "vendor") {
+            if (v === 0) cFill = "#B42318";
+            else if (v === 1) cFill = "#92400E";
+          } else {
+            if (v === 1) cFill = "#B42318";
+            else if (v <= 3) cFill = "#92400E";
+          }
+
+          var descText = "";
+          if (res.mode === "vendor") {
+            var opt = q.options.filter(function (o) { return o.score === v; })[0];
+            descText = opt ? opt.desc : "";
+          } else {
+            var sc = q.scales.filter(function (s) { return s.score === v; })[0];
+            descText = sc ? sc.label : "";
+          }
+
+          /* Balanced vertical rhythm: left title + right score centered on the row band */
+          ctx.font = "600 13px " + FONT;
+          ctx.fillStyle = "#111418";
+          ctx.fillText(q.indexLabel + " " + q.dimension, INNER_X, my + 24);
+
+          /* Track & bar (0 分保持空槽+红框，不画假红柱) */
+          if (v > 0) {
+            ctx.fillStyle = "#E5E9EF";
+            ctx.fillRect(barStart, my + 7, barWidth, 9);
+            var fw = Math.round((v / maxPerItem) * barWidth);
+            ctx.fillStyle = cFill;
+            ctx.fillRect(barStart, my + 7, fw, 9);
+          } else {
+            ctx.fillStyle = "#FEF3F2";
+            ctx.fillRect(barStart, my + 7, barWidth, 9);
+            ctx.strokeStyle = "#E5A9A3";
+            ctx.lineWidth = 1;
+            ctx.strokeRect(barStart + 0.5, my + 7.5, barWidth - 1, 8);
+          }
+
+          /* Score text (consistent spacing around slash & unit) */
+          ctx.font = "600 13px " + FONT;
+          ctx.fillStyle = cFill;
+          ctx.textAlign = "right";
+          ctx.fillText(isRed ? (v + " / " + maxPerItem + " · 红线") : (v + " / " + maxPerItem + " 分"), INNER_X + INNER_W, my + 24);
+          ctx.textAlign = "left";
+
+          /* Chosen option subline with generous bottom breathing room */
+          ctx.font = "400 12px " + FONT;
+          ctx.fillStyle = "#525B66";
+          ctx.fillText(descText, barStart, my + 34);
+
+          my += matrixRowH;
+          if (qIdx < qs.length - 1) {
+            ctx.fillStyle = "#EEF1F5";
+            ctx.fillRect(INNER_X, my - 3, INNER_W, 1);
+          }
+        });
+
+        /* Priority Countermeasures / Actions */
+        ctx.font = "600 14px " + FONT;
+        ctx.fillStyle = "#111418";
+        ctx.fillText(res.mode === "vendor" ? "《表 10》建议优先写入合同的反制硬条款" : "立项前建议优先补齐的短板动作", INNER_X, clausesHeadY);
+        ctx.fillStyle = "#111418";
+        ctx.fillRect(INNER_X, clausesHeadY + 10, INNER_W, 1.5);
+
+        var cCursor = clausesStartY;
+        if (clauseLayouts.length > 0) {
+          clauseLayouts.forEach(function (cl, idx) {
+            var c = cl.item;
+            var isDangerTag = c.tagClass === "tag-redline";
+            var tagBg = isDangerTag ? "#FEF3F2" : "#FDF5EB";
+            var tagFg = isDangerTag ? "#B42318" : "#92400E";
+            var tagBd = isDangerTag ? "#E5A9A3" : "#E2BE8D";
+
+            /* Tag right-aligned */
+            ctx.font = "600 12px " + FONT;
+            var tw = Math.ceil(ctx.measureText(c.tagLabel).width) + 14;
+            var tx = INNER_X + INNER_W - tw;
+            ctx.fillStyle = tagBg;
+            ctx.fillRect(tx, cCursor - 2, tw, 20);
+            ctx.strokeStyle = tagBd;
+            ctx.strokeRect(tx + 0.5, cCursor - 1.5, tw - 1, 19);
+            ctx.fillStyle = tagFg;
+            ctx.fillText(c.tagLabel, tx + 7, cCursor + 12);
+
+            /* Clause title */
+            ctx.font = "600 14px " + FONT;
+            ctx.fillStyle = "#111418";
+            var cy = cCursor + 12;
+            cl.tLines.forEach(function (line) {
+              ctx.fillText(line, INNER_X, cy);
+              cy += 20;
+            });
+
+            /* Clause body */
+            ctx.font = "400 13px " + FONT;
+            ctx.fillStyle = "#4B5563";
+            cl.bLines.forEach(function (line) {
+              ctx.fillText(line, INNER_X, cy);
+              cy += 19;
+            });
+
+            cCursor += cl.h;
+            if (idx < clauseLayouts.length - 1) {
+              ctx.fillStyle = "#E5E9EF";
+              ctx.fillRect(INNER_X, cCursor - 8, INNER_W, 1);
+            }
+          });
+
+          if (extraClauseCount > 0) {
+            ctx.font = "400 12px " + FONT;
+            ctx.fillStyle = "#64748B";
+            ctx.fillText("其余 " + extraClauseCount + " 项条款请复制完整评审纪要文本查看。", INNER_X, cCursor + 10);
+          }
+        } else {
+          ctx.font = "400 13px " + FONT;
+          ctx.fillStyle = "#4B5563";
+          var ecy = clausesStartY + 14;
+          emptyClauseLines.forEach(function (line) {
+            ctx.fillText(line, INNER_X, ecy);
+            ecy += 19;
+          });
+        }
+
+        /* Editorial Footer (cleanly wrapped, zero overflow!) */
+        ctx.fillStyle = "#111418";
+        ctx.fillRect(INNER_X, footerRuleY, INNER_W, 1.5);
+
+        ctx.font = "600 13px " + FONT;
+        ctx.fillStyle = "#111418";
+        ctx.fillText(AUTHOR_LINE, INNER_X, footerAuthorY);
+
+        ctx.font = "400 12px " + FONT;
+        ctx.fillStyle = "#4B5563";
+        ctx.fillText("开源仓库：" + REPO_SHORT, INNER_X, footerRepoY);
+
+        ctx.font = "400 12px " + FONT;
+        ctx.fillStyle = "#64748B";
+        var fby = footerBookY;
+        footerLine3Lines.forEach(function (line) {
+          ctx.fillText(line, INNER_X, fby);
+          fby += 17;
+        });
+        ctx.fillText("本地浏览器即时生成，零数据上传", INNER_X, footerPrivacyY);
+
+        var dataUrl = canvas.toDataURL("image/png");
+        els.pngImg.src = dataUrl;
+        els.btnDownloadPng.href = dataUrl;
+        var fileTag = res.mode === "vendor" ? "fde-vendor-audit" : "fde-project-intake";
+        els.btnDownloadPng.download = fileTag + "-" + getTodayStr() + ".png";
+        els.pngPanel.hidden = false;
+        setFeedback("已生成 2x 高清 PNG 诊断卡，可在下方长按保存或点击下载。", false);
+        els.pngPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+
+      function copySummaryText() {
+        var res = evaluateCurrent();
+        if (!res.complete) {
+          var missing = focusFirstUnanswered();
+          setFeedback("尚有未完成项（已定位至" + (missing || "未答项") + "），全部答完后即可复制完整评审纪要。", true);
+          return;
+        }
+        var text = buildSummaryText();
+        function onSuccess() {
+          setFeedback("已复制结构化评审纪要纯文本，可直接粘贴至评审群或文档。", false);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(onSuccess, function () {
+            fallbackCopy(text, onSuccess);
+          });
+        } else {
+          fallbackCopy(text, onSuccess);
+        }
+      }
+
+      function fallbackCopy(text, onSuccess) {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.left = "-9999px";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+          onSuccess();
+        } catch (e) {
+          setFeedback("当前环境限制剪贴板访问，请手动生成 PNG 诊断卡保存。", true);
+        }
+        document.body.removeChild(ta);
+      }
+
+      function switchMode(newMode) {
+        if (state.mode === newMode) return;
+        state.mode = newMode;
+        els.tabVendor.setAttribute("aria-selected", String(newMode === "vendor"));
+        els.tabProject.setAttribute("aria-selected", String(newMode === "project"));
+        clearUnansweredHighlight();
+        hidePngPreview();
+        setFeedback("", false);
+        renderQuestions();
+        renderVerdict();
+      }
+
+      function applySample() {
+        clearUnansweredHighlight();
+        hidePngPreview();
+        if (state.mode === "vendor") {
+          state.subject.vendor = "某拟签约 AI 交付供应商（示例）";
+          state.vendor = { v1: 3, v2: 1, v3: 3, v4: 0, v5: 1, v6: 0 };
+          setFeedback("已填入典型红线样例，可立即查看反制条款或生成高清 PNG 诊断卡。", false);
+        } else {
+          state.subject.project = "合同审校智能体首期试点（示例）";
+          state.project = { p1: 5, p2: 4, p3: 4, p4: 3 };
+          setFeedback("已填入典型立项样例，可查看四维准入结论或生成高清 PNG 诊断卡。", false);
+        }
+        renderQuestions();
+        renderVerdict();
+        if (window.innerWidth <= 960) {
+          els.verdictSheet.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }
+
+      function resetCurrent() {
+        clearUnansweredHighlight();
+        hidePngPreview();
+        state.subject[state.mode] = "";
+        if (state.mode === "vendor") {
+          state.vendor = { v1: null, v2: null, v3: null, v4: null, v5: null, v6: null };
+        } else {
+          state.project = { p1: null, p2: null, p3: null, p4: null };
+        }
+        setFeedback("已清空当前量表。", false);
+        renderQuestions();
+        renderVerdict();
+      }
+
+      els.tabVendor.addEventListener("click", function () { switchMode("vendor"); });
+      els.tabProject.addEventListener("click", function () { switchMode("project"); });
+      els.btnSample.addEventListener("click", applySample);
+      els.btnReset.addEventListener("click", resetCurrent);
+      els.btnExportPng.addEventListener("click", generateDiagnosticPng);
+      els.btnCopyText.addEventListener("click", copySummaryText);
+      els.btnClosePng.addEventListener("click", hidePngPreview);
+
+      els.subjectInput.addEventListener("input", function () {
+        state.subject[state.mode] = els.subjectInput.value;
+        hidePngPreview();
+      });
+      els.subjectInput.addEventListener("keydown", function (e) {
+        if (e.isComposing || e.keyCode === 229) return;
+        if (e.key === "Enter") {
+          e.preventDefault();
+          els.subjectInput.blur();
+        }
+      });
+
+      /* Initial render */
+      renderQuestions();
+      renderVerdict();
+    })();
+  </script>
+</body>
+</html>
